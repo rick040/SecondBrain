@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://secondbrain.local/schema/envelope.schema.json",
+  "title": "Universal Metadata Envelope",
+  "description": "Every record in the Second Brain (entity or event) carries this envelope. It is the contract that makes the append-only log, signal multiplexing, inference-with-confirmation, and local-first provenance work. See docs/second-brain-data-architecture.md, Phase 2.1.",
+  "type": "object",
+  "required": [
+    "id",
+    "type",
+    "domains",
+    "occurred_at",
+    "recorded_at",
+    "source",
+    "confidence",
+    "status",
+    "sensitivity",
+    "version"
+  ],
+  "additionalProperties": true,
+  "properties": {
+    "id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "Stable unique reference used for dedupe and lineage links."
+    },
+    "type": {
+      "type": "string",
+      "description": "Entity or event type, e.g. 'invoice', 'calendar_event', 'inference_made'. Drives routing, rendering and rule matching."
+    },
+    "domains": {
+      "type": "array",
+      "description": "One record can serve many domains (signal multiplexing).",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["core", "work", "clients", "finance", "health", "comms", "time", "pet"]
+      }
+    },
+    "occurred_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the thing actually happened (event time)."
+    },
+    "recorded_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the system learned it (audit and ordering)."
+    },
+    "source": {
+      "type": "string",
+      "enum": ["calendar", "bank", "comms", "health", "manual", "inference"],
+      "description": "Provenance. Drives trust weighting and answers 'how do you know this'."
+    },
+    "confidence": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "description": "0..1. Decides whether to act silently, ask, or ignore."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["inferred", "confirmed", "rejected", "active", "archived", "superseded"],
+      "description": "Inference-with-confirmation lifecycle and projection state."
+    },
+    "derived_from": {
+      "type": "object",
+      "description": "Derivation lineage. Lets the system explain a guess and unwind it on rejection.",
+      "required": ["record_ids", "rule_id"],
+      "additionalProperties": false,
+      "properties": {
+        "record_ids": {
+          "type": "array",
+          "items": { "type": "string", "format": "uuid" }
+        },
+        "rule_id": {
+          "type": "string",
+          "description": "The derivation or promotion rule that produced this record, e.g. 'D1', 'P1'."
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "description": "Controlled, additive, multiplexed. Axis:value form, e.g. 'domain:health', 'context:freelance'.",
+      "items": { "type": "string" }
+    },
+    "sensitivity": {
+      "type": "string",
+      "enum": ["public", "personal", "sensitive", "secret"],
+      "description": "Cloud-vs-local processing policy and forgetting priority. 'secret' never leaves the device."
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Append-only projection. A correction is a new version, never a silent overwrite."
+    },
+    "superseded_by": {
+      "type": ["string", "null"],
+      "format": "uuid",
+      "description": "Points current state at the latest version of this record, if any."
+    }
+  }
+}
