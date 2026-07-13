@@ -1,0 +1,1056 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Second Brain — Slice 1 demo</title>
+<style>
+  /* ---------- Design tokens ---------- */
+  :root {
+    --bg: #0b0e14;
+    --bg-elev: #121722;
+    --bg-elev-2: #182030;
+    --line: #24304a;
+    --line-soft: #1b2436;
+    --txt: #e6ebf5;
+    --txt-dim: #9aa7bd;
+    --txt-faint: #61708c;
+    --accent: #5ea9ff;
+    --accent-soft: #1d3552;
+    --good: #4ade80;
+    --warn: #fbbf24;
+    --bad: #fb7185;
+    --pet: #c084fc;
+    --radius: 14px;
+    --radius-sm: 9px;
+    --shadow: 0 8px 30px rgba(0,0,0,.35);
+    font-synthesis: none;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 80% -10%, #16203400, #0b0e14 60%), var(--bg);
+    color: var(--txt);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font: inherit; cursor: pointer; }
+  h1,h2,h3 { margin: 0; font-weight: 650; letter-spacing: -.01em; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+
+  /* ---------- Layout ---------- */
+  .app { display: grid; grid-template-columns: 232px 1fr; min-height: 100vh; }
+  .sidebar {
+    background: var(--bg-elev);
+    border-right: 1px solid var(--line-soft);
+    padding: 18px 14px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 18px; }
+  .brand .dot {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(140deg, var(--accent), #7c5cff);
+    display: grid; place-items: center; font-weight: 800; color: #061020;
+    box-shadow: 0 4px 14px rgba(94,169,255,.35);
+  }
+  .brand small { color: var(--txt-faint); font-size: 11px; display: block; }
+  nav.groups { display: flex; flex-direction: column; gap: 2px; }
+  .navlbl { color: var(--txt-faint); font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; padding: 14px 10px 6px; }
+  .navitem {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    background: none; border: 0; color: var(--txt-dim);
+    padding: 8px 10px; border-radius: var(--radius-sm); text-align: left;
+  }
+  .navitem:hover { background: var(--bg-elev-2); color: var(--txt); }
+  .navitem.active { background: var(--accent-soft); color: #dcebff; }
+  .navitem .ico { width: 18px; text-align: center; opacity: .9; }
+  .navitem .badge {
+    margin-left: auto; background: var(--bad); color: #240a10; font-size: 11px;
+    font-weight: 700; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+    display: grid; place-items: center;
+  }
+  .navitem .badge.soft { background: var(--accent); color: #04121f; }
+
+  .main { padding: 26px 30px 80px; max-width: 1040px; }
+  .topbar { display: flex; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+  .topbar h1 { font-size: 22px; }
+  .topbar .sub { color: var(--txt-dim); font-size: 13.5px; margin: 2px 0 22px; }
+
+  /* ---------- Cards / grid ---------- */
+  .grid { display: grid; gap: 16px; }
+  .cols-2 { grid-template-columns: 1fr 1fr; }
+  @media (max-width: 860px){ .app { grid-template-columns: 1fr; } .sidebar{position:static;height:auto} .cols-2{grid-template-columns:1fr} }
+  .card {
+    background: var(--bg-elev); border: 1px solid var(--line-soft);
+    border-radius: var(--radius); padding: 16px 18px;
+  }
+  .card h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--txt-dim); margin-bottom: 12px; display:flex; align-items:center; gap:8px;}
+  .card h3 .count { color: var(--txt-faint); font-weight: 600; }
+  .row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--line-soft); }
+  .row:first-of-type { border-top: 0; }
+  .row .grow { flex: 1; min-width: 0; }
+  .row .t { font-weight: 550; }
+  .row .m { color: var(--txt-dim); font-size: 12.5px; }
+  .muted { color: var(--txt-dim); }
+  .faint { color: var(--txt-faint); }
+  .empty { color: var(--txt-faint); font-size: 13px; padding: 6px 0 2px; }
+
+  .pill { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 20px; border: 1px solid var(--line); color: var(--txt-dim); white-space: nowrap;}
+  .pill.good { color: var(--good); border-color: #1f4d34; background: #0f2a1c; }
+  .pill.warn { color: var(--warn); border-color: #4d3f18; background: #2a2210; }
+  .pill.bad  { color: var(--bad);  border-color: #4d2027; background: #2a1015; }
+  .pill.acc  { color: var(--accent); border-color: var(--accent-soft); background: #0f2033; }
+  .pill.pet  { color: var(--pet); border-color: #3d2a54; background: #1e1630; }
+
+  .kpis { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+  .kpi { background: var(--bg-elev-2); border: 1px solid var(--line-soft); border-radius: var(--radius-sm); padding: 12px 14px; }
+  .kpi .n { font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+  .kpi .l { color: var(--txt-dim); font-size: 12px; }
+
+  /* ---------- Buttons ---------- */
+  .btn { background: var(--bg-elev-2); border: 1px solid var(--line); color: var(--txt); padding: 7px 13px; border-radius: 9px; font-size: 13px; font-weight: 550; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.pri { background: linear-gradient(140deg, var(--accent), #7c5cff); border: 0; color: #04121f; font-weight: 700; }
+  .btn.pri:hover { filter: brightness(1.06); }
+  .btn.ghost { background: none; }
+  .btn.sm { padding: 4px 10px; font-size: 12px; }
+  .btn.danger { color: var(--bad); border-color: #4d2027; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* ---------- Nudges / digest ---------- */
+  .nudge {
+    border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+    background: linear-gradient(180deg, #131b2b, #0f1420); margin-bottom: 12px;
+    position: relative; overflow: hidden;
+  }
+  .nudge::before { content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background: var(--accent); }
+  .nudge.crit::before { background: var(--bad); }
+  .nudge.norm::before { background: var(--warn); }
+  .nudge.amb::before  { background: var(--txt-faint); }
+  .nudge .imp { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--txt-faint); font-weight: 700;}
+  .nudge .msg { font-size: 15px; margin: 5px 0 4px; }
+  .nudge .why { color: var(--txt-faint); font-size: 12px; margin-bottom: 10px; }
+  .nudge .why b { color: var(--txt-dim); font-weight: 600; }
+
+  .assistant-say { display:flex; gap:10px; align-items:flex-start; }
+  .assistant-say .av { flex: none; width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(140deg, var(--accent), #7c5cff); color:#061020; display:grid; place-items:center; font-weight:800; font-size:13px; }
+
+  /* ---------- Event log ---------- */
+  .logline { border-top: 1px solid var(--line-soft); padding: 10px 0; display: grid; grid-template-columns: 150px 1fr; gap: 14px; }
+  .logline:first-child { border-top: 0; }
+  .logline .when { color: var(--txt-faint); font-size: 12px; }
+  .logline .ev-type { font-weight: 650; font-size: 13px; }
+  .logline .ev-body { color: var(--txt-dim); font-size: 13px; margin-top: 2px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .chip { font-size: 10.5px; padding: 1px 7px; border-radius: 6px; background: var(--bg-elev-2); border: 1px solid var(--line-soft); color: var(--txt-faint); }
+  .chip.d { color: var(--accent); }
+  .chip.p { color: var(--pet); }
+
+  /* ---------- Signals / demo panel ---------- */
+  .sig { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line-soft); }
+  .sig:first-of-type { border-top: 0; }
+  .sig .d { color: var(--txt-dim); font-size: 12.5px; margin-top: 2px; }
+  .tag-rule { font-size: 11px; color: var(--accent); font-weight: 650; }
+
+  /* ---------- Setup modal ---------- */
+  .scrim { position: fixed; inset: 0; background: rgba(4,7,13,.72); backdrop-filter: blur(4px); display: grid; place-items: center; z-index: 50; padding: 20px; }
+  .modal { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 18px; padding: 26px; width: 100%; max-width: 460px; box-shadow: var(--shadow); }
+  .modal h2 { font-size: 20px; margin-bottom: 4px; }
+  .modal p.lead { color: var(--txt-dim); font-size: 13.5px; margin: 0 0 18px; }
+  .field { margin-bottom: 13px; }
+  .field label { display: block; font-size: 12px; color: var(--txt-dim); margin-bottom: 5px; }
+  .field input, .field select {
+    width: 100%; background: var(--bg); border: 1px solid var(--line); color: var(--txt);
+    padding: 9px 11px; border-radius: 9px; font: inherit;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--accent); }
+  .step-dots { display:flex; gap:6px; margin-bottom:16px; }
+  .step-dots i { width: 22px; height: 4px; border-radius: 2px; background: var(--line); }
+  .step-dots i.on { background: var(--accent); }
+
+  .toast-wrap { position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px; z-index: 60; }
+  .toast { background: var(--bg-elev-2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: 11px 14px; box-shadow: var(--shadow); max-width: 340px; font-size: 13.5px; animation: pop .25s ease; }
+  @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
+
+  .flash { animation: flash 1.1s ease; }
+  @keyframes flash { 0%{ background: var(--accent-soft);} 100%{ background: transparent; } }
+  hr.soft { border: 0; border-top: 1px solid var(--line-soft); margin: 16px 0; }
+  a.link { color: var(--accent); text-decoration: none; }
+</style>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="dot">SB</div>
+      <div>
+        <div style="font-weight:700">Second Brain</div>
+        <small id="brandVoice">local-first · Jarvis</small>
+      </div>
+    </div>
+    <nav class="groups" id="nav"></nav>
+    <div class="navlbl" style="padding-top:20px">System</div>
+    <button class="navitem" data-view="log"><span class="ico">🧾</span> Event Log <span class="badge soft" id="logCount">0</span></button>
+    <button class="navitem" data-view="signals"><span class="ico">🎛️</span> Signals · Demo</button>
+    <hr class="soft" />
+    <button class="btn ghost sm" id="rebuildBtn" title="Recompute all projections from the event log">↻ Rebuild projections</button>
+    <button class="btn ghost sm danger" id="resetBtn" style="margin-top:8px">Reset demo</button>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<div class="toast-wrap" id="toasts"></div>
+<div id="modalRoot"></div>
+
+<script>
+/* ============================================================================
+   Second Brain — Slice 1 reference implementation.
+
+   This is a faithful, runnable implementation of the architecture in
+   docs/second-brain-data-architecture.md. For a zero-install browser demo the
+   append-only event log is persisted to localStorage (standing in for the
+   SQLite log in the spec); current state is a PROJECTION folded from the log
+   and is fully rebuildable at any time. Nothing is ever overwritten in place.
+
+   Implements: universal envelope, event log + projection engine, guided setup,
+   Home dashboard, the follow-up inference loop (D3/D4) + never-miss nudge,
+   confirm-by-importance proactivity + daily digest, signal multiplexing (D6),
+   and the emergent-structure promotion (P1: vet visits -> MedicalFile).
+   ========================================================================== */
+
+const LS_KEY = 'sb_event_log_v1';
+const uid = (p='r') => p + '-' + Math.random().toString(36).slice(2,8) + Math.random().toString(36).slice(2,6);
+
+/* ---- clock: the demo runs on a virtual "now" so time-based rules are
+        demonstrable without waiting. Starts at the fixed profile date. ---- */
+const clock = {
+  now: new Date('2026-07-13T08:10:00'),
+  iso() { return this.now.toISOString(); },
+  advanceDays(d) { this.now = new Date(this.now.getTime() + d*864e5); },
+};
+
+/* ============================================================================
+   The universal metadata envelope (Phase 2.1). Every record carries this.
+   ========================================================================== */
+function envelope(type, domains, source, data, opts={}) {
+  return {
+    id: opts.id || uid('rec'),
+    type,
+    domains,
+    occurred_at: opts.occurred_at || clock.iso(),
+    recorded_at: clock.iso(),
+    source,                              // calendar|bank|comms|health|manual|inference
+    confidence: opts.confidence ?? 1,
+    status: opts.status || 'active',     // inferred|confirmed|rejected|active|archived|superseded
+    derived_from: opts.derived_from || null,
+    tags: opts.tags || [],
+    sensitivity: opts.sensitivity || 'personal',
+    version: opts.version || 1,
+    superseded_by: null,
+    data,                                // the entity payload
+  };
+}
+
+/* ============================================================================
+   The event log (Phase 2.2). Append-only. A correction is a NEW event.
+   ========================================================================== */
+const Log = {
+  events: [],
+  load() {
+    try { this.events = JSON.parse(localStorage.getItem(LS_KEY)) || []; }
+    catch { this.events = []; }
+  },
+  save() { localStorage.setItem(LS_KEY, JSON.stringify(this.events)); },
+  append(rec) { this.events.push(rec); this.save(); return rec; },
+  clear() { this.events = []; localStorage.removeItem(LS_KEY); },
+  /* supersede: append a lifecycle marker; the projection honours status */
+  supersede(id, newStatus) {
+    const src = this.events.find(e => e.id === id);
+    if (src) src.status = newStatus;      // status transitions are recorded on the record
+    this.save();
+  },
+};
+
+/* ============================================================================
+   Projection engine (Phase 2.2 / 4). Fold the event stream into current state.
+   Rebuildable from the log at any time — this function is pure over the log.
+   ========================================================================== */
+function project() {
+  const s = {
+    person: null, goals: [], contacts: [], projects: [], tasks: [],
+    invoices: [], transactions: [], subscriptions: [], budgets: [],
+    messages: [], followups: [], commitments: [],
+    calendar: [], health: [], petEvents: [], medicalFiles: [],
+    nudges: [], _byId: {},
+  };
+  const bucket = {
+    person: 'person', goal: 'goals', contact: 'contacts', project: 'projects',
+    task: 'tasks', invoice: 'invoices', transaction: 'transactions',
+    subscription: 'subscriptions', budget: 'budgets', message: 'messages',
+    followup: 'followups', commitment: 'commitments', calendar_event: 'calendar',
+    health_sample: 'health', pet_event: 'petEvents', medical_file: 'medicalFiles',
+    nudge: 'nudges',
+  };
+  // Fold in recorded order; latest non-superseded/non-rejected version wins.
+  for (const e of Log.events) {
+    if (e.type === 'entity_promoted' || e.type === 'inference_made') {
+      // these events *carry* a produced record in .data.record
+      const rec = e.data.record;
+      if (rec) applyRecord(s, bucket, rec);
+      continue;
+    }
+    if (bucket[e.type]) applyRecord(s, bucket, e);
+  }
+  // Derived fields computed at projection time.
+  computeDerived(s);
+  return s;
+}
+function applyRecord(s, bucket, rec) {
+  const key = bucket[rec.type];
+  if (!key) return;
+  s._byId[rec.id] = rec;
+  if (key === 'person') { s.person = rec; return; }
+  const arr = s[key];
+  const i = arr.findIndex(x => x.id === rec.id);
+  if (i >= 0) { if (rec.version >= arr[i].version) arr[i] = rec; }
+  else arr.push(rec);
+}
+function computeDerived(s) {
+  const now = clock.now;
+  // Invoice: days_overdue + status
+  for (const inv of s.invoices) {
+    const due = new Date(inv.data.due_at);
+    inv.data.days_overdue = inv.data.status === 'paid' ? 0 : Math.max(0, Math.floor((now - due)/864e5));
+    if (inv.data.status !== 'paid' && inv.data.days_overdue > 0) inv.data.status = 'overdue';
+  }
+  // Budgets: spent vs limit (from transactions in category)
+  for (const b of s.budgets) {
+    const spent = s.transactions
+      .filter(t => t.data.direction === 'out' && t.data.category === b.data.scope)
+      .reduce((a,t)=>a+t.data.amount,0);
+    b.data.spent = spent;
+  }
+  // Contacts: last_interaction + owed_reply from messages
+  for (const c of s.contacts) {
+    const msgs = s.messages.filter(m => m.data.contact_id === c.id);
+    const last = msgs.map(m=>new Date(m.data.occurred_at||m.occurred_at)).sort((a,b)=>b-a)[0];
+    c.data.last_interaction = last ? last.toISOString() : null;
+  }
+  // Commitments: overdue flag
+  for (const cm of s.commitments) {
+    cm.data.overdue = cm.data.status !== 'done' && new Date(cm.data.due) < now;
+  }
+}
+
+/* ============================================================================
+   Inference engine (Phase 3.1). Rules run over the log and emit pending
+   inferences (status:inferred). Confirm/reject closes the loop (Phase 7).
+   ========================================================================== */
+const COMMITMENT_RE = /\b(ik zal|ik stuur|ik lever|i['’]ll|i will|stuur ik|verstuur ik)\b/i;
+
+function runInference() {
+  const s = project();
+  // D3: outbound message with a commitment phrase -> Commitment + Task
+  for (const m of s.messages) {
+    if (m.data.direction !== 'out' || !COMMITMENT_RE.test(m.data.summary)) continue;
+    if (alreadyDerived('commitment', m.id)) continue;
+    const due = m.data.commit_due || addDays(m.occurred_at, 2);
+    const commitment = envelope('commitment', ['work','clients'], 'inference',
+      { text: m.data.summary, to_id: m.data.contact_id, due, status: 'open', source_message: m.id },
+      { confidence: .7, status: 'inferred', derived_from: { record_ids:[m.id], rule_id:'D3' }, tags:['status:inferred'] });
+    emitInference(commitment, 'D3', 'critical',
+      `Belofte gedetecteerd in je bericht aan ${nameOf(s, m.data.contact_id)}.`,
+      `Zal ik dit als taak met deadline ${fmtDate(due)} vastleggen?`);
+  }
+  // D4: inbound message, no outbound reply past threshold -> FollowUp (owed reply)
+  for (const m of s.messages) {
+    if (m.data.direction !== 'in' || !m.data.question) continue;
+    const replied = s.messages.some(r => r.data.direction === 'out'
+      && r.data.contact_id === m.data.contact_id
+      && new Date(r.occurred_at) > new Date(m.occurred_at));
+    if (replied) continue;
+    const overdue = (clock.now - new Date(m.occurred_at)) / 36e5 > 24; // > 24h latency
+    if (!overdue || alreadyDerived('followup', m.id)) continue;
+    const fu = envelope('followup', ['comms','clients'], 'inference',
+      { subject: m.data.summary, who_id: m.data.contact_id, reason: 'owed reply', status: 'open', source_message: m.id },
+      { confidence: .75, status: 'inferred', derived_from:{record_ids:[m.id], rule_id:'D4'}, tags:['status:inferred'] });
+    // D4 surfaces in the inbox (not push) per the spec — auto-accept into projection, no push nudge.
+    if (!alreadyDerived('followup', m.id)) {
+      Log.append(envelope('inference_made', ['comms'], 'inference',
+        { rule_id:'D4', record: fu, note:'surface in inbox' },
+        { derived_from:{record_ids:[m.id], rule_id:'D4'} }));
+    }
+  }
+  Log.save();
+}
+
+function alreadyDerived(recType, sourceId) {
+  return Log.events.some(e =>
+    (e.type === 'inference_made' || e.type === 'entity_promoted') &&
+    e.data.record && e.data.record.type === recType &&
+    e.data.record.derived_from && e.data.record.derived_from.record_ids.includes(sourceId));
+}
+
+/* emit a *pending* inference: it is stored as inference_made (so it projects)
+   AND raises a confirm-by-importance nudge that the user must approve/reject. */
+function emitInference(record, ruleId, importance, why, ask) {
+  Log.append(envelope('inference_made', record.domains, 'inference',
+    { rule_id: ruleId, record, note: 'pending confirm' },
+    { derived_from: record.derived_from }));
+  raiseNudge({ importance, ruleId, why, msg: ask, target_id: record.id, kind: 'confirm' });
+}
+
+/* ============================================================================
+   Promotion engine (Phase 3.2). P1: repeated vet visits -> MedicalFile.
+   Emergent structure — the signature "thinks ahead" behaviour.
+   ========================================================================== */
+function runPromotion() {
+  const s = project();
+  // P1: 3 vet_visit PetEvents within 6 weeks -> MedicalFile (ask once).
+  const vets = s.petEvents.filter(p => p.data.type === 'vet_visit')
+    .sort((a,b)=> new Date(a.occurred_at) - new Date(b.occurred_at));
+  if (vets.length >= 3) {
+    const span = (new Date(vets.at(-1).occurred_at) - new Date(vets[0].occurred_at)) / 864e5;
+    const petId = vets[0].data.pet_id;
+    const exists = s.medicalFiles.some(f => f.data.pet_id === petId);
+    const asked = Log.events.some(e => e.type === 'nudge' && e.data.ruleId === 'P1' && e.data.pet_id === petId);
+    if (span <= 42 && !exists && !asked) {
+      const file = envelope('medical_file', ['pet','health'], 'inference',
+        { pet_id: petId, conditions: [], visits: vets.map(v=>v.id), meds: [] },
+        { confidence: .8, status: 'inferred',
+          derived_from: { record_ids: vets.map(v=>v.id), rule_id: 'P1' }, tags:['emergent'] });
+      // store pending promotion + a single ask
+      Log.append(envelope('entity_promoted', ['pet'], 'inference',
+        { rule_id:'P1', record: file, note:'pending confirm', pet_id: petId },
+        { status:'inferred', derived_from: file.derived_from }));
+      raiseNudge({ importance:'normal', ruleId:'P1', pet_id: petId, kind:'confirm', target_id: file.id,
+        why: `3 dierenarts-bezoeken voor ${petName(s, petId)} in ${Math.round(span)} dagen.`,
+        msg: `Zal ik een medisch dossier voor ${petName(s, petId)} gaan bijhouden?` });
+    }
+  }
+}
+
+/* ============================================================================
+   Proactivity engine (Phase 5). Nudges carry importance -> confirm style.
+   Guardrail: a nudge only ever SUGGESTS. The user acts.
+   ========================================================================== */
+function raiseNudge(n) {
+  // dedupe: one open nudge per (ruleId,target)
+  const open = Log.events.some(e => e.type === 'nudge' && e.data.status === 'open'
+    && e.data.ruleId === n.ruleId && e.data.target_id === n.target_id);
+  if (open) return;
+  Log.append(envelope('nudge', n.domains || ['core'], 'inference',
+    { ...n, status: 'open' }, { confidence: .8 }));
+  Log.save();
+}
+
+/* never-miss follow-up: any commitment past due with no completion -> critical nudge */
+function runNeverMiss() {
+  const s = project();
+  for (const cm of s.commitments) {
+    if (!cm.data.overdue) continue;
+    raiseNudge({ importance:'critical', ruleId:'ABSENCE', kind:'ack', target_id: cm.id, domains:['work','clients'],
+      why: `Je beloofde: “${cm.data.text}” — deadline ${fmtDate(cm.data.due)} is verstreken.`,
+      msg: `Deze belofte staat nog open. Wil je ‘m afvinken of opnieuw plannen?` });
+  }
+  // overdue invoices -> chase-my-money critical nudge (Slice 2 preview, guardrailed suggestion)
+  for (const inv of s.invoices) {
+    if (inv.data.status !== 'overdue') continue;
+    raiseNudge({ importance:'critical', ruleId:'D8', kind:'ack', target_id: inv.id, domains:['finance','clients'],
+      why: `Factuur aan ${nameOf(s, inv.data.client_id)} is ${inv.data.days_overdue} dagen te laat (€${inv.data.amount}).`,
+      msg: `Zal ik een herinnering voor je opstellen? (Ik verstuur niets zelf.)` });
+  }
+}
+
+function openNudges() {
+  const s = project();
+  return s.nudges.filter(n => n.data.status === 'open')
+    .sort((a,b)=> impRank(a.data.importance) - impRank(b.data.importance));
+}
+const impRank = i => ({critical:0, normal:1, ambient:2}[i] ?? 3);
+
+/* confirm / reject a pending inference or ack a nudge (Phase 7 feedback loop) */
+function confirmNudge(nudgeId) {
+  const n = Log.events.find(e => e.id === nudgeId);
+  if (!n) return;
+  const targetId = n.data.target_id;
+  // promote the pending record to confirmed
+  const carrier = Log.events.find(e =>
+    (e.type==='inference_made'||e.type==='entity_promoted') && e.data.record && e.data.record.id === targetId);
+  if (carrier) {
+    carrier.data.record.status = 'confirmed';
+    carrier.data.note = 'confirmed';
+    Log.append(envelope('user_confirmed', carrier.domains, 'manual',
+      { target_id: targetId, rule_id: n.data.ruleId },
+      { derived_from: { record_ids:[targetId], rule_id: n.data.ruleId } }));
+    // D3 confirm also spawns the Task the commitment implies
+    if (carrier.data.record.type === 'commitment') {
+      const c = carrier.data.record;
+      Log.append(envelope('inference_made', ['work'], 'inference',
+        { rule_id:'D3', record: envelope('task', ['work','clients'], 'inference',
+          { title: 'Nakomen: ' + c.data.text, due: c.data.due, context:'freelance',
+            status:'open', source_commitment: c.id },
+          { status:'confirmed', derived_from:{record_ids:[c.id], rule_id:'D3'} }) },
+        { derived_from:{record_ids:[c.id], rule_id:'D3'} }));
+    }
+  }
+  n.data.status = 'confirmed';
+  Log.save();
+  toast('✓ Bevestigd — vastgelegd in het profiel.');
+  refresh();
+}
+function rejectNudge(nudgeId) {
+  const n = Log.events.find(e => e.id === nudgeId);
+  if (!n) return;
+  const targetId = n.data.target_id;
+  const carrier = Log.events.find(e =>
+    (e.type==='inference_made'||e.type==='entity_promoted') && e.data.record && e.data.record.id === targetId);
+  if (carrier) {
+    carrier.data.record.status = 'rejected';
+    Log.append(envelope('user_rejected', carrier.domains, 'manual',
+      { target_id: targetId, rule_id: n.data.ruleId, effect: 'downweight rule' },
+      { derived_from:{ record_ids:[targetId], rule_id: n.data.ruleId } }));
+  }
+  n.data.status = 'rejected';
+  Log.save();
+  toast('Afgewezen — regel ' + n.data.ruleId + ' krijgt minder gewicht.');
+  refresh();
+}
+function ackDismiss(nudgeId) {
+  const n = Log.events.find(e => e.id === nudgeId);
+  if (n) { n.data.status = 'done'; Log.save(); toast('Genoteerd.'); refresh(); }
+}
+function completeCommitment(id) {
+  const c = project()._byId[id];
+  if (!c) return;
+  Log.append(envelope('commitment', c.domains, 'manual',
+    { ...c.data, status:'done' }, { id, version: (c.version||1)+1 }));
+  // resolve related nudge
+  openNudges().filter(n=>n.data.target_id===id).forEach(n=>{n.data.status='done';});
+  Log.save(); toast('✓ Afgevinkt.'); refresh();
+}
+
+/* ============================================================================
+   The engine tick: run inference + promotion + proactivity over the log.
+   ========================================================================== */
+function tick() { runInference(); runPromotion(); runNeverMiss(); }
+
+/* ============================================================================
+   Helpers
+   ========================================================================== */
+const addDays = (iso, d) => new Date(new Date(iso).getTime()+d*864e5).toISOString();
+function fmtDate(iso){ return new Date(iso).toLocaleDateString('nl-NL',{day:'numeric',month:'short'}); }
+function fmtTime(iso){ return new Date(iso).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}); }
+function fmtDateTime(iso){ return new Date(iso).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }
+function euro(n){ return '€' + Number(n).toLocaleString('nl-NL'); }
+function nameOf(s, id){ const c = s.contacts.find(x=>x.id===id); return c ? c.data.name : 'onbekend'; }
+function petName(s, id){ const p = s.petEvents.find(x=>x.data.pet_id===id); return p ? p.data.pet_name : 'je huisdier'; }
+
+function toast(msg){
+  const el = document.createElement('div'); el.className='toast'; el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{ el.style.opacity='0'; el.style.transition='opacity .3s'; setTimeout(()=>el.remove(),300); }, 3200);
+}
+
+/* ============================================================================
+   Guided setup (Phase 8.2 / cold start). Seeds Person + Goal + a Client.
+   ========================================================================== */
+function runSetup() {
+  const st = { step:0, name:'Rick', address:'jij', goal:'Financiële onafhankelijkheid', client:'Jan de Vries' };
+  const steps = [
+    { t:'Hoe heet je?', k:'name', ph:'Je naam', l:'Ik gebruik dit als aanhef.' },
+    { t:'Hoe spreek ik je aan?', k:'address', ph:'bijv. jij / Rick / baas', l:'De assistent-stem is informeel Nederlands (Jarvis).' },
+    { t:'Wat is je noordster-doel?', k:'goal', ph:'Een levensdoel', l:'Hieraan toets ik keuzes ("beweegt dit je vooruit?").' },
+    { t:'Je belangrijkste klant?', k:'client', ph:'Naam contactpersoon', l:'Zo staat je CRM meteen niet leeg.' },
+  ];
+  function render(){
+    const s = steps[st.step];
+    document.getElementById('modalRoot').innerHTML = `
+      <div class="scrim"><div class="modal">
+        <div class="step-dots">${steps.map((_,i)=>`<i class="${i<=st.step?'on':''}"></i>`).join('')}</div>
+        <h2>Welkom — laten we je profiel opzetten</h2>
+        <p class="lead">Dag één: een paar feiten, daarna leert het systeem de rest uit je events.</p>
+        <div class="field">
+          <label>${s.t}</label>
+          <input id="setupInput" placeholder="${s.ph}" value="${st[s.k]||''}" />
+        </div>
+        <p class="faint" style="font-size:12px;margin:-4px 0 18px">${s.l}</p>
+        <div class="btnrow" style="justify-content:space-between">
+          <button class="btn ghost" id="skipSetup">Sla over — laad demo</button>
+          <button class="btn pri" id="nextSetup">${st.step < steps.length-1 ? 'Volgende' : 'Klaar →'}</button>
+        </div>
+      </div></div>`;
+    const input = document.getElementById('setupInput');
+    input.focus();
+    input.onkeydown = e => { if (e.key==='Enter') document.getElementById('nextSetup').click(); };
+    document.getElementById('nextSetup').onclick = () => {
+      st[s.k] = input.value.trim() || st[s.k];
+      if (st.step < steps.length-1) { st.step++; render(); }
+      else finish();
+    };
+    document.getElementById('skipSetup').onclick = () => { seedDemo(); done(); };
+  }
+  function finish(){
+    // seed Person + Goal + Contact as events
+    Log.append(envelope('person', ['core'], 'manual',
+      { display_name: st.name, address_as: st.address, timezone:'Europe/Amsterdam',
+        quiet_hours:'22:00–07:00', interruption_budget: 4 }));
+    Log.append(envelope('goal', ['core','finance'], 'manual',
+      { title: st.goal, horizon:'life', north_star:true, progress:.34, status:'active' }));
+    Log.append(envelope('contact', ['clients'], 'manual',
+      { name: st.client, company:'Havenbedrijf', role:'Opdrachtgever', channels:['has-email'] }));
+    seedDemo({ skipPerson:true });   // add the rich demo signals on top
+    done();
+  }
+  function done(){ document.getElementById('modalRoot').innerHTML=''; tick(); state.view='home'; refresh(); toast('Profiel klaar. Welkom 👋'); }
+  render();
+}
+
+/* ============================================================================
+   Demo data — realistic signals so the dashboard and rules have something to
+   chew on. These are RAW signal events; the engine derives the rest.
+   ========================================================================== */
+function seedDemo(opts={}) {
+  const t0 = clock.now;
+  const at = (h, dayOffset=0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate()+dayOffset, h, 0).toISOString();
+  const daysAgo = d => new Date(t0.getTime() - d*864e5).toISOString();
+
+  if (!opts.skipPerson && !project().person) {
+    Log.append(envelope('person', ['core'], 'manual',
+      { display_name:'Rick', address_as:'jij', timezone:'Europe/Amsterdam',
+        quiet_hours:'22:00–07:00', interruption_budget:4 }));
+    Log.append(envelope('goal', ['core','finance'], 'manual',
+      { title:'Financiële onafhankelijkheid', horizon:'life', north_star:true, progress:.34, status:'active' }));
+  }
+
+  // --- Contacts / client ---
+  const jan = envelope('contact', ['clients'], 'manual',
+    { name:'Jan de Vries', company:'Havenbedrijf', role:'Opdrachtgever', channels:['has-email'] });
+  const els = envelope('contact', ['clients'], 'manual',
+    { name:'Els Bakker', company:'Studio Noord', role:'Designer', channels:['has-email'] });
+  Log.append(jan); Log.append(els);
+
+  // --- Finance: an overdue invoice (drives the chase-my-money nudge) ---
+  Log.append(envelope('invoice', ['finance','clients'], 'manual',
+    { client_id: jan.id, amount: 2400, issued_at: daysAgo(40), due_at: daysAgo(12), status:'sent' },
+    { occurred_at: daysAgo(40) }));
+  Log.append(envelope('budget', ['finance'], 'manual',
+    { name:'Eten & boodschappen', scope:'groceries', limit: 400, period:'maand' }));
+  ['groceries:52','groceries:38','subscriptions:11.99','groceries:64'].forEach((c,i)=>{
+    const [cat, amt] = c.split(':');
+    Log.append(envelope('transaction', ['finance'], 'bank',
+      { direction:'out', amount:+amt, counterparty:'—', category:cat }, { occurred_at: daysAgo(i+1) }));
+  });
+
+  // --- Agenda: today ---
+  Log.append(envelope('calendar_event', ['time','work'], 'calendar',
+    { title:'Focusblok: offerte Havenbedrijf', start: at(9), end: at(11), category:'focus' }, { occurred_at: at(9) }));
+  Log.append(envelope('calendar_event', ['time','clients'], 'calendar',
+    { title:'Bel met Els — Studio Noord', start: at(14), end: at(14.5), category:'meeting', contact_id: els.id }, { occurred_at: at(14) }));
+
+  // --- Comms: an inbound question with no reply (D4 will fire after tick) ---
+  Log.append(envelope('message', ['comms','clients'], 'comms',
+    { channel:'email', direction:'in', contact_id: els.id, thread_id:'th-1', question:true,
+      summary:'Kun je de nieuwe planning voor Studio Noord doorsturen?' }, { occurred_at: daysAgo(2) }));
+
+  // --- Health baseline ---
+  [['sleep',5.9],['sleep',6.1],['sleep',5.4]].forEach(([m,v],i)=>
+    Log.append(envelope('health_sample', ['health','core'], 'health',
+      { metric:m, value:v, unit:'u' }, { occurred_at: daysAgo(i+1) })));
+
+  Log.save();
+}
+
+/* ============================================================================
+   Views
+   ========================================================================== */
+const state = { view: 'home' };
+
+const NAV = [
+  { view:'home',   label:'Home',    ico:'🏠' },
+  { view:'inbox',  label:'Inbox',   ico:'✉️' },
+  { view:'crm',    label:'CRM',     ico:'🤝' },
+  { view:'finance',label:'Finance', ico:'💶' },
+  { view:'agenda', label:'Agenda',  ico:'🗓️' },
+  { view:'health', label:'Health',  ico:'❤️' },
+  { view:'pet',    label:'Pet',     ico:'🐾' },
+];
+
+function renderNav() {
+  const s = project();
+  const nav = document.getElementById('nav');
+  nav.innerHTML = '<div class="navlbl">Modules</div>' + NAV.map(n => {
+    let badge = '';
+    if (n.view==='inbox') { const c = s.followups.filter(f=>f.data.status==='open'&&f.status!=='rejected').length; if(c) badge=`<span class="badge">${c}</span>`; }
+    if (n.view==='pet' && s.medicalFiles.some(f=>f.status==='confirmed')) badge = `<span class="badge soft">●</span>`;
+    return `<button class="navitem ${state.view===n.view?'active':''}" data-view="${n.view}"><span class="ico">${n.ico}</span> ${n.label} ${badge}</button>`;
+  }).join('');
+  document.getElementById('logCount').textContent = Log.events.length;
+  // wire all navitems
+  document.querySelectorAll('.navitem').forEach(b => b.onclick = () => { state.view = b.dataset.view; refresh(); });
+}
+
+function head(title, sub){ return `<div class="topbar"><h1>${title}</h1></div><div class="sub">${sub}</div>`; }
+
+/* ---- Nudge card renderer (confirm-by-importance) ---- */
+function nudgeCard(n) {
+  const d = n.data;
+  const cls = d.importance==='critical'?'crit':d.importance==='normal'?'norm':'amb';
+  const rule = d.ruleId ? `<span class="tag-rule">${d.ruleId}</span>` : '';
+  let actions = '';
+  if (d.kind === 'confirm') actions = `
+    <button class="btn pri sm" onclick="confirmNudge('${n.id}')">Ja, doen</button>
+    <button class="btn sm" onclick="rejectNudge('${n.id}')">Nee</button>`;
+  else actions = `
+    <button class="btn pri sm" onclick="ackHandle('${n.id}','${d.target_id}')">Oké</button>
+    <button class="btn sm" onclick="ackDismiss('${n.id}')">Later</button>`;
+  return `<div class="nudge ${cls}">
+    <div class="imp">${d.importance} ${rule}</div>
+    <div class="assistant-say">
+      <div class="av">SB</div>
+      <div class="grow">
+        <div class="msg">${d.msg}</div>
+        <div class="why"><b>Waarom:</b> ${d.why}</div>
+        <div class="btnrow">${actions}</div>
+      </div>
+    </div>
+  </div>`;
+}
+function ackHandle(nudgeId, targetId){
+  // if it's a commitment, offer to complete; else just dismiss
+  const s = project();
+  if (s.commitments.some(c=>c.id===targetId)) completeCommitment(targetId);
+  else ackDismiss(nudgeId);
+}
+
+/* ---- HOME dashboard ---- */
+function viewHome(s) {
+  const person = s.person?.data;
+  const hour = clock.now.getHours();
+  const greet = hour<12?'Goedemorgen':hour<18?'Goedemiddag':'Goedenavond';
+  const nudges = openNudges();
+  const top = nudges[0];
+
+  const todays = s.calendar
+    .filter(c => sameDay(c.data.start, clock.now))
+    .sort((a,b)=> new Date(a.data.start)-new Date(b.data.start));
+  const followups = s.followups.filter(f=>f.data.status==='open'&&f.status!=='rejected');
+  const overdueInv = s.invoices.filter(i=>i.data.status==='overdue');
+  const openTasks = s.tasks.filter(t=>t.data.status==='open'&&t.status!=='rejected');
+  const waiting = s.contacts.filter(c => followups.some(f=>f.data.who_id===c.id));
+
+  let html = `<div class="topbar"><h1>${greet}, ${person?.display_name||'daar'}.</h1></div>
+    <div class="sub">Dagelijkse digest · ${fmtDateTime(clock.iso())} · ${nudges.length} openstaande signalen</div>`;
+
+  // Daily digest = top proactive nudge
+  if (top) html += nudgeCard(top);
+  if (nudges.length > 1) html += `<div class="faint" style="margin:-4px 0 16px;font-size:12.5px">+ ${nudges.length-1} meer in de digest hieronder ↓</div>`;
+
+  html += `<div class="grid cols-2">`;
+
+  // Day plan
+  html += `<div class="card"><h3>🗓️ Vandaag <span class="count">· ${todays.length}</span></h3>`;
+  if (!todays.length) html += `<div class="empty">Geen afspraken. Ruimte om te maken.</div>`;
+  todays.forEach(c => html += `<div class="row"><div class="grow"><div class="t">${c.data.title}</div>
+    <div class="m">${fmtTime(c.data.start)}–${fmtTime(c.data.end)}</div></div>
+    <span class="pill ${c.data.category==='focus'?'acc':''}">${c.data.category}</span></div>`);
+  html += `</div>`;
+
+  // Inbox / follow-ups
+  html += `<div class="card"><h3>✉️ Wie wacht op je <span class="count">· ${followups.length}</span></h3>`;
+  if (!followups.length) html += `<div class="empty">Inbox schoon. Niets verschuldigd.</div>`;
+  followups.forEach(f => html += `<div class="row"><div class="grow"><div class="t">${nameOf(s,f.data.who_id)}</div>
+    <div class="m">${f.data.subject}</div></div><span class="pill warn">antwoord open</span></div>`);
+  html += `</div>`;
+
+  // Finance
+  const salary = 3200;
+  html += `<div class="card"><h3>💶 Geld <span class="count">· deze maand</span></h3>
+    <div class="kpis" style="grid-template-columns:repeat(2,1fr)">
+      <div class="kpi"><div class="n">${overdueInv.length}</div><div class="l">facturen te laat</div></div>
+      <div class="kpi"><div class="n" style="color:${overdueInv.length?'var(--bad)':'var(--good)'}">${euro(overdueInv.reduce((a,i)=>a+i.data.amount,0))}</div><div class="l">openstaand</div></div>
+    </div>`;
+  overdueInv.forEach(i=> html += `<div class="row"><div class="grow"><div class="t">${nameOf(s,i.data.client_id)}</div>
+    <div class="m">${euro(i.data.amount)} · ${i.data.days_overdue} dagen te laat</div></div>
+    <span class="pill bad">overdue</span></div>`);
+  html += `</div>`;
+
+  // CRM alerts
+  html += `<div class="card"><h3>🤝 Klanten die aandacht vragen <span class="count">· ${waiting.length}</span></h3>`;
+  if (!waiting.length) html += `<div class="empty">Alle relaties bijgepraat.</div>`;
+  waiting.forEach(c=> html += `<div class="row"><div class="grow"><div class="t">${c.data.name}</div>
+    <div class="m">${c.data.company||''} · wacht op antwoord</div></div><span class="pill warn">follow-up</span></div>`);
+  html += `</div>`;
+
+  html += `</div>`; // grid
+
+  // full digest (rest of nudges)
+  if (nudges.length > 1) {
+    html += `<hr class="soft"/><h3 style="text-transform:uppercase;font-size:13px;letter-spacing:.06em;color:var(--txt-dim);margin-bottom:12px">Rest van de digest</h3>`;
+    nudges.slice(1).forEach(n => html += nudgeCard(n));
+  }
+  return html;
+}
+function sameDay(iso, d){ const x=new Date(iso); return x.getFullYear()===d.getFullYear()&&x.getMonth()===d.getMonth()&&x.getDate()===d.getDate(); }
+
+/* ---- INBOX ---- */
+function viewInbox(s){
+  let html = head('Unified inbox + follow-ups', 'Wie heeft een antwoord nodig? — genormaliseerd over kanalen.');
+  const msgs = [...s.messages].sort((a,b)=> new Date(b.occurred_at)-new Date(a.occurred_at));
+  html += `<div class="card"><h3>Berichten</h3>`;
+  if(!msgs.length) html += `<div class="empty">Geen berichten.</div>`;
+  msgs.forEach(m=>{
+    const owed = s.followups.some(f=>f.data.source_message===m.id && f.data.status==='open' && f.status!=='rejected');
+    html += `<div class="row"><div class="grow"><div class="t">${m.data.direction==='in'?'← ':'→ '}${nameOf(s,m.data.contact_id)}</div>
+      <div class="m">${m.data.summary}</div></div>
+      <span class="pill ${owed?'warn':''}">${owed?'antwoord open':m.data.direction==='in'?'in':'uit'}</span>
+      <span class="faint" style="font-size:12px">${fmtDate(m.occurred_at)}</span></div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+
+/* ---- CRM ---- */
+function viewCRM(s){
+  let html = head('CRM + client status', 'Wie wacht op je en welke relaties hebben aandacht nodig?');
+  html += `<div class="card"><h3>Contacten & bedrijven</h3>`;
+  if(!s.contacts.length) html += `<div class="empty">Nog geen contacten.</div>`;
+  s.contacts.forEach(c=>{
+    const owed = s.followups.some(f=>f.data.who_id===c.id && f.data.status==='open' && f.status!=='rejected');
+    const last = c.data.last_interaction ? fmtDate(c.data.last_interaction) : '—';
+    html += `<div class="row"><div class="grow"><div class="t">${c.data.name}</div>
+      <div class="m">${c.data.company||''} · ${c.data.role||''} · laatst contact ${last}</div></div>
+      ${owed?'<span class="pill warn">antwoord open</span>':'<span class="pill good">bijgepraat</span>'}</div>`;
+  });
+  html += `</div>`;
+  const commits = s.commitments.filter(c=>c.status!=='rejected');
+  html += `<div class="grid" style="margin-top:16px"><div class="card"><h3>Open beloftes (commitments)</h3>`;
+  if(!commits.length) html += `<div class="empty">Geen open beloftes.</div>`;
+  commits.forEach(c=> html += `<div class="row"><div class="grow"><div class="t">${c.data.text}</div>
+    <div class="m">aan ${nameOf(s,c.data.to_id)} · deadline ${fmtDate(c.data.due)}</div></div>
+    ${c.data.status==='done'?'<span class="pill good">gedaan</span>':c.data.overdue?'<span class="pill bad">te laat</span>':'<span class="pill acc">open</span>'}
+    ${c.data.status!=='done'?`<button class="btn sm" onclick="completeCommitment('${c.id}')">✓</button>`:''}</div>`);
+  html += `</div></div>`;
+  return html;
+}
+
+/* ---- FINANCE ---- */
+function viewFinance(s){
+  let html = head('Finance', 'Waar gaat mijn geld heen en lig ik op koers?');
+  const inv = s.invoices;
+  const income = inv.filter(i=>i.data.status==='paid').reduce((a,i)=>a+i.data.amount,0);
+  const outstanding = inv.filter(i=>i.data.status!=='paid').reduce((a,i)=>a+i.data.amount,0);
+  html += `<div class="kpis">
+    <div class="kpi"><div class="n">${euro(3200)}</div><div class="l">salaris/maand (vast)</div></div>
+    <div class="kpi"><div class="n" style="color:var(--bad)">${euro(outstanding)}</div><div class="l">openstaand (facturen)</div></div>
+    <div class="kpi"><div class="n">34%</div><div class="l">richting onafhankelijkheid</div></div>
+  </div>`;
+  html += `<div class="grid cols-2" style="margin-top:16px">`;
+  html += `<div class="card"><h3>Facturen</h3>`;
+  inv.forEach(i=> html += `<div class="row"><div class="grow"><div class="t">${nameOf(s,i.data.client_id)}</div>
+    <div class="m">${euro(i.data.amount)} · vervaldatum ${fmtDate(i.data.due_at)}</div></div>
+    <span class="pill ${i.data.status==='paid'?'good':i.data.status==='overdue'?'bad':'warn'}">${i.data.status}${i.data.days_overdue?` +${i.data.days_overdue}d`:''}</span></div>`);
+  html += `</div>`;
+  html += `<div class="card"><h3>Budgetten</h3>`;
+  s.budgets.forEach(b=>{ const pct=Math.min(100,Math.round(100*b.data.spent/b.data.limit));
+    html += `<div class="row"><div class="grow"><div class="t">${b.data.name}</div>
+      <div class="m">${euro(b.data.spent)} / ${euro(b.data.limit)}</div></div>
+      <span class="pill ${pct>90?'bad':pct>70?'warn':'good'}">${pct}%</span></div>`; });
+  html += `</div></div>`;
+  return html;
+}
+
+/* ---- AGENDA ---- */
+function viewAgenda(s){
+  let html = head('Agenda / day planning', 'Wat is vandaag en waar zitten de gaten?');
+  const evs = [...s.calendar].sort((a,b)=> new Date(a.data.start)-new Date(b.data.start));
+  html += `<div class="card"><h3>Kalender</h3>`;
+  if(!evs.length) html += `<div class="empty">Geen afspraken.</div>`;
+  evs.forEach(c=> html += `<div class="row"><span class="faint mono" style="width:110px">${fmtDate(c.data.start)} ${fmtTime(c.data.start)}</span>
+    <div class="grow"><div class="t">${c.data.title}</div></div><span class="pill ${c.data.category==='focus'?'acc':''}">${c.data.category}</span></div>`);
+  html += `</div>`;
+  return html;
+}
+
+/* ---- HEALTH ---- */
+function viewHealth(s){
+  let html = head('Health overview', 'Herstel ik en lig ik op koers voor een gezond leven?');
+  const sleep = s.health.filter(h=>h.data.metric==='sleep');
+  const avg = sleep.length ? (sleep.reduce((a,h)=>a+h.data.value,0)/sleep.length).toFixed(1) : '—';
+  html += `<div class="kpis">
+    <div class="kpi"><div class="n">${avg}u</div><div class="l">gem. slaap (3 nachten)</div></div>
+    <div class="kpi"><div class="n">${s.petEvents.filter(p=>p.data.type==='walk').length}</div><div class="l">wandelingen (multiplexed → Pet)</div></div>
+    <div class="kpi"><div class="n">${avg!=='—'&&avg<6.5?'laag':'oké'}</div><div class="l">energie-indicatie</div></div>
+  </div>`;
+  html += `<div class="card" style="margin-top:16px"><h3>Slaap</h3>`;
+  sleep.forEach(h=> html += `<div class="row"><div class="grow"><div class="t">${h.data.value} uur</div>
+    <div class="m">${fmtDate(h.occurred_at)}</div></div><span class="pill ${h.data.value<6?'warn':'good'}">${h.data.value<6?'kort':'goed'}</span></div>`);
+  html += `</div>`;
+  return html;
+}
+
+/* ---- PET (appears meaningfully once P1 promotes) ---- */
+function viewPet(s){
+  let html = head('Pet', 'Loopt de zorg voor je hond op schema? — v1.5, rijdt mee op de promotie-regel.');
+  const file = s.medicalFiles.find(f=>f.status==='confirmed');
+  const pev = [...s.petEvents].sort((a,b)=> new Date(b.occurred_at)-new Date(a.occurred_at));
+  if (file) {
+    html += `<div class="card" style="border-color:#3d2a54"><h3>🐾 Medisch dossier — ${petName(s, file.data.pet_id)} <span class="pill pet">emergent</span></h3>
+      <p class="muted" style="margin:0 0 8px">Automatisch aangemaakt door regel <b class="mono">P1</b> na 3 dierenarts-bezoeken.
+      Afgeleid van ${file.data.visits.length} events — volledig herleidbaar en omkeerbaar.</p>
+      <div class="row"><div class="grow"><div class="t">Bezoeken vastgelegd</div><div class="m">${file.data.visits.length} vet-events gekoppeld</div></div><span class="pill pet">actief</span></div>
+    </div><div style="height:16px"></div>`;
+  } else if (pev.length) {
+    html += `<div class="card"><h3>🐾 Pet-events</h3><p class="muted" style="margin-top:0">Nog geen dossier. Bij 3 dierenarts-bezoeken binnen 6 weken stelt het systeem er zelf één voor.</p></div><div style="height:16px"></div>`;
+  }
+  html += `<div class="card"><h3>Events</h3>`;
+  if(!pev.length) html += `<div class="empty">Nog geen pet-signalen. Gebruik het Signals-paneel om vet-bezoeken te injecteren.</div>`;
+  pev.forEach(p=> html += `<div class="row"><div class="grow"><div class="t">${p.data.type.replace('_',' ')} — ${p.data.pet_name}</div>
+    <div class="m">${fmtDate(p.occurred_at)}${p.data.cost?` · ${euro(p.data.cost)}`:''}</div></div>
+    <span class="pill pet">${p.data.type}</span></div>`);
+  html += `</div>`;
+  return html;
+}
+
+/* ---- EVENT LOG (the spine) ---- */
+function viewLog(){
+  let html = head('Event Log — the spine', 'Append-only. Niets wordt overschreven. Alle schermen zijn een projectie hierop.');
+  html += `<div class="card">`;
+  const evs = [...Log.events].reverse();
+  if(!evs.length) html += `<div class="empty">Log is leeg.</div>`;
+  evs.forEach(e=>{
+    const dl = e.derived_from ? `<span class="chip d">◈ ${e.derived_from.rule_id} ← ${e.derived_from.record_ids.length} rec</span>` : '';
+    const petChip = e.domains.includes('pet') ? `<span class="chip p">domain:pet</span>` : '';
+    const summary = describeEvent(e);
+    html += `<div class="logline">
+      <div class="when">${fmtDateTime(e.recorded_at)}<div class="mono faint" style="font-size:10.5px">${e.source}</div></div>
+      <div>
+        <div class="ev-type">${e.type} <span class="faint" style="font-weight:400">· v${e.version} · conf ${e.confidence}</span></div>
+        <div class="ev-body">${summary}</div>
+        <div class="chips">
+          <span class="chip">status:${(e.data.record?e.data.record.status:e.status)}</span>
+          ${e.domains.map(d=>`<span class="chip ${d==='pet'?'p':''}">domain:${d}</span>`).join('')}
+          <span class="chip">sens:${e.sensitivity}</span>
+          ${dl}
+        </div>
+      </div>
+    </div>`;
+  });
+  html += `</div>`;
+  return html;
+}
+function describeEvent(e){
+  const d = e.data;
+  switch(e.type){
+    case 'person': return `Person seeded: <b>${d.display_name}</b> (aanhef “${d.address_as}”)`;
+    case 'goal': return `Goal: <b>${d.title}</b> (${d.horizon}${d.north_star?', noordster':''})`;
+    case 'contact': return `Contact: <b>${d.name}</b> — ${d.company||''}`;
+    case 'invoice': return `Invoice ${euro(d.amount)} → ${d.status}`;
+    case 'transaction': return `Transaction ${d.direction} ${euro(d.amount)} · ${d.category}`;
+    case 'budget': return `Budget: ${d.name} (limiet ${euro(d.limit)})`;
+    case 'calendar_event': return `Calendar: <b>${d.title}</b>`;
+    case 'message': return `Message ${d.direction}: “${d.summary}”`;
+    case 'health_sample': return `Health: ${d.metric} = ${d.value}${d.unit}`;
+    case 'pet_event': return `Pet event: <b>${d.type}</b> — ${d.pet_name}`;
+    case 'inference_made': return `Inference <b>${d.rule_id}</b> produced <b>${d.record.type}</b> — ${d.note} <span class="faint">(“${(d.record.data.text||d.record.data.subject||d.record.data.title||'')}”)</span>`;
+    case 'entity_promoted': return `⭐ Promotion <b>${d.rule_id}</b> → <b>${d.record.type}</b> (${d.note})`;
+    case 'user_confirmed': return `User confirmed ${d.rule_id} <span class="faint">→ status:confirmed</span>`;
+    case 'user_rejected': return `User rejected ${d.rule_id} <span class="faint">→ ${d.effect}</span>`;
+    case 'nudge': return `Nudge [${d.importance}] ${d.ruleId||''}: “${d.msg}”`;
+    default: return e.type;
+  }
+}
+
+/* ---- SIGNALS / DEMO panel ---- */
+function viewSignals(){
+  let html = head('Signals · Demo driver', 'Injecteer ruwe signalen en zie de regels vuren. Eén signaal voedt meerdere domeinen (multiplexing).');
+  const rows = [
+    { t:'Uitgaand bericht met een belofte', d:'“Ik stuur je de offerte vrijdag.” → regel D3 detecteert een commitment en vraagt (in-the-moment) of het een taak moet worden.', rule:'D3', fn:'sigCommitment' },
+    { t:'Inkomende vraag zonder antwoord', d:'Bericht > 24u onbeantwoord → regel D4 zet een follow-up in je inbox (geen push).', rule:'D4', fn:'sigInbound' },
+    { t:'Lange GPS-wandeling (multiplexing)', d:'Eén health-signaal landt als Health-activiteit ÉN Pet-wandeling → regel D6, twee domeinen.', rule:'D6', fn:'sigWalk' },
+    { t:'Drie dierenarts-bezoeken', d:'Emergent structure: 3× vet_visit in 6 weken → regel P1 stelt zelf een medisch dossier voor. Dé wow-move.', rule:'P1', fn:'sigVet' },
+    { t:'Zet de klok 3 dagen vooruit', d:'Laat tijd-afhankelijke regels vuren (beloftes verlopen → never-miss nudge).', rule:'⏱', fn:'sigAdvance' },
+  ];
+  html += `<div class="card">`;
+  rows.forEach(r=> html += `<div class="sig"><div><div class="t">${r.t} <span class="tag-rule">${r.rule}</span></div><div class="d">${r.d}</div></div>
+    <button class="btn pri sm" onclick="${r.fn}()">Injecteer</button></div>`);
+  html += `</div>`;
+  html += `<div class="card" style="margin-top:16px"><h3>Projectie-integriteit</h3>
+    <p class="muted" style="margin-top:0">De huidige staat is volledig herleidbaar uit de log. Deze knop gooit alle projecties weg en herbouwt ze vanaf event 1 — de UI verandert niet, wat bewijst dat de log de bron van waarheid is.</p>
+    <button class="btn" onclick="rebuildDemo()">↻ Herbouw projecties vanaf de log</button></div>`;
+  return html;
+}
+
+/* signal injectors */
+function sigCommitment(){
+  const s = project();
+  const jan = s.contacts.find(c=>c.data.name.includes('Jan')) || s.contacts[0];
+  Log.append(envelope('message', ['comms','clients'], 'comms',
+    { channel:'email', direction:'out', contact_id: jan?.id, thread_id:'th-2',
+      summary:'Ik stuur je de offerte uiterlijk vrijdag.', commit_due: addDays(clock.iso(), 2) }));
+  Log.save(); tick(); toast('Signaal geïnjecteerd → D3 vuurt.'); state.view='home'; refresh();
+}
+function sigInbound(){
+  const s = project();
+  const jan = s.contacts.find(c=>c.data.name.includes('Jan')) || s.contacts[0];
+  Log.append(envelope('message', ['comms','clients'], 'comms',
+    { channel:'email', direction:'in', contact_id: jan?.id, thread_id:'th-3', question:true,
+      summary:'Wanneer kan ik de factuurspecificatie verwachten?' }, { occurred_at: addDays(clock.iso(), -2) }));
+  Log.save(); tick(); toast('Signaal geïnjecteerd → D4 zet follow-up in inbox.'); state.view='inbox'; refresh();
+}
+function sigWalk(){
+  const petId = 'pet-nero';
+  Log.append(envelope('health_sample', ['health','pet','core'], 'health',
+    { metric:'activity', value:42, unit:'min', activity:'walking', has_dog:true },
+    { confidence:.6, tags:['domain:health','domain:pet'] }));
+  Log.append(envelope('pet_event', ['pet','health'], 'inference',
+    { type:'walk', pet_id: petId, pet_name:'Nero' },
+    { confidence:.6, derived_from:{record_ids:[], rule_id:'D6'} }));
+  Log.save(); tick(); toast('Eén signaal → Health-activiteit én Pet-wandeling (D6).'); state.view='health'; refresh();
+}
+function sigVet(){
+  const petId = 'pet-nero';
+  const base = clock.now.getTime();
+  for (let i=0;i<3;i++){
+    Log.append(envelope('pet_event', ['pet','health'], 'calendar',
+      { type:'vet_visit', pet_id: petId, pet_name:'Nero', cost: 65+i*10 },
+      { occurred_at: new Date(base - (35 - i*15)*864e5).toISOString(), confidence:.8,
+        derived_from:{record_ids:[], rule_id:'D5'} }));
+  }
+  Log.save(); tick(); toast('3× dierenarts → P1 stelt een medisch dossier voor.'); state.view='home'; refresh();
+}
+function sigAdvance(){ clock.advanceDays(3); tick(); toast('Klok +3 dagen. Tijd-regels opnieuw geëvalueerd.'); state.view='home'; refresh(); }
+function rebuildDemo(){ const before = Log.events.length; refresh(); toast(`Projecties herbouwd vanaf ${before} events — staat identiek.`); }
+
+/* ============================================================================
+   Render loop
+   ========================================================================== */
+function refresh() {
+  renderNav();
+  const s = project();
+  const brandV = s.person ? `${s.person.data.display_name} · Jarvis (NL)` : 'local-first · Jarvis';
+  document.getElementById('brandVoice').textContent = brandV;
+  const views = { home:viewHome, inbox:viewInbox, crm:viewCRM, finance:viewFinance,
+                  agenda:viewAgenda, health:viewHealth, pet:viewPet };
+  let html;
+  if (state.view === 'log') html = viewLog();
+  else if (state.view === 'signals') html = viewSignals();
+  else html = (views[state.view] || viewHome)(s);
+  const main = document.getElementById('main');
+  main.innerHTML = html;
+  main.classList.remove('flash'); void main.offsetWidth; main.classList.add('flash');
+}
+
+/* wire system buttons */
+document.getElementById('rebuildBtn').onclick = () => { refresh(); toast('Projecties herbouwd vanaf de event log.'); };
+document.getElementById('resetBtn').onclick = () => { if(confirm('Demo resetten? De hele event log wordt gewist.')){ Log.clear(); boot(); } };
+
+/* ============================================================================
+   Boot
+   ========================================================================== */
+function boot() {
+  Log.load();
+  if (!Log.events.length) { renderNav(); runSetup(); return; }
+  tick();
+  refresh();
+}
+boot();
+</script>

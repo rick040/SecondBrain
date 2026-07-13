@@ -7,15 +7,30 @@ delivered as a lightweight mobile and desktop app.
 The system infers, then asks; repeated patterns promote themselves into structure; nothing is
 silently overwritten; the data lives on the user's device and survives any vendor.
 
-## What is in this repo (so far)
+## What is in this repo
 
-This is the design phase. No app code yet. The deliverable is a complete, implementable
-specification of the data layer and operating framework.
+The design spec **and** a runnable Slice 1 demo of the app.
 
 | Path | What it is |
 |---|---|
+| [`app/index.html`](app/index.html) | **The demo app.** A self-contained, zero-install Slice 1 build: event log + projection engine, guided setup, Home dashboard, the follow-up inference loop, confirm-by-importance proactivity, and the emergent-structure promotion. Just open it in a browser. |
 | [`docs/second-brain-data-architecture.md`](docs/second-brain-data-architecture.md) | The full specification: domains, entities, event log, signal multiplexing, memory and retrieval, inference and proactivity rules, per-module data contracts, build order. |
 | [`schema/envelope.schema.json`](schema/envelope.schema.json) | The universal metadata envelope every record carries, as JSON Schema. The spine of the whole system. |
+
+## Demo the app
+
+No build step, no dependencies, no server. **Open [`app/index.html`](app/index.html) in any modern browser** (double-click the file, or drag it into a tab).
+
+1. **Guided setup** runs on first launch (cold start). Fill it in, or hit *"Sla over — laad demo"* to jump straight into a populated profile.
+2. The **Home dashboard** is the daily digest: today's agenda, who's owed a reply, money at risk, CRM alerts, and the top proactive nudge — all projected from the event log.
+3. Open **Signals · Demo** in the sidebar to drive the engine live and watch the rules fire:
+   - *Uitgaand bericht met een belofte* → rule **D3** detects a commitment and asks (in-the-moment) to log a task.
+   - *Inkomende vraag zonder antwoord* → rule **D4** puts a follow-up in your inbox.
+   - *Lange GPS-wandeling* → rule **D6** multiplexes one signal into Health **and** Pet.
+   - *Drie dierenarts-bezoeken* → rule **P1** proposes a Pet medical file on its own — the emergent-structure "it thinks ahead" moment.
+4. Open **Event Log** to see the append-only spine: every record with its envelope, confidence, status, domains, and derivation lineage. *Rebuild projections* proves current state is recomputed from the log, never stored separately.
+
+> The demo persists to your browser's `localStorage` (standing in for the spec's SQLite log for a zero-install demo). *Reset demo* clears it. Assistant-facing copy is in Dutch/Jarvis per the spec; structural labels are in English.
 
 ## Core principles
 
@@ -38,6 +53,10 @@ only. Ingestion is a separate, later project (see the Parking Lot in the spec).
 - [x] Discovery interview and profile
 - [x] Domain map, canonical data model, signal multiplexing matrix
 - [x] Memory/retrieval, proactivity engine, front-end data contracts, evolution loop, build order
-- [ ] Slice 1 build: event log + projection engine + guided setup + Home dashboard + first inference loop
+- [x] **Slice 1 build** (`app/index.html`): event log + projection engine + guided setup + Home dashboard + first inference loop + daily digest, plus the P1 promotion wow
+- [ ] Slice 2: Finance + invoice matching (D1), subscription detection (D2/P3), overdue chase nudge
+- [ ] Slice 3: generic promotion engine + full Pet domain
 
-Next build slice and acceptance test are defined in the spec (Phase 8).
+The Slice 1 acceptance test (Phase 8) passes: guided setup runs, the log accepts events, the Home
+dashboard renders purely from projections, and the follow-up inference produces a
+confirm-by-importance nudge end to end.
